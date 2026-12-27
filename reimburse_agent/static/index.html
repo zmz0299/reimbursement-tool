@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>差旅报销填表智能体 · Reimburse Agent (2026模版)</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* Top Navbar */
+    .topbar {
+      height: 58px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(59,130,246,0.25);
+      color: #93c5fd;
+      border: 1px solid rgba(147,197,253,0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: background 0.15s;
+    }
+    .status-pill:hover { background: rgba(255,255,255,0.18); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.ok { background: #10b981; box-shadow: 0 0 6px #10b981; }
+    .dot.local { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 14px;
+      padding: 14px;
+      overflow: hidden;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafbff;
+      flex-shrink: 0;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; color: #0f172a; }
+
+    /* Left Agent Chat & Dropzone */
+    .dropzone {
+      margin: 10px 12px 0;
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .dropzone.dragover { background: #dbeafe; border-color: var(--primary); transform: scale(0.995); }
+    .dropzone-title { font-size: 13px; font-weight: 700; color: #1e40af; }
+    .dropzone-sub { font-size: 11.5px; color: #3b82f6; margin-top: 3px; }
+    .pending-files {
+      margin: 6px 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 62px;
+      overflow-y: auto;
+    }
+    .file-chip {
+      font-size: 11px;
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .file-chip span { cursor: pointer; font-weight: bold; }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 92%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 2px;
+    }
+    .msg ul { padding-left: 18px; margin: 4px 0; }
+
+    .quick-chips {
+      padding: 6px 12px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-top: 1px solid #f1f5f9;
+      flex-shrink: 0;
+    }
+    .chip {
+      font-size: 11.5px;
+      white-space: nowrap;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: #334155;
+      cursor: pointer;
+    }
+    .chip:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
+
+    .chat-input-bar {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .chat-input {
+      flex: 1;
+      resize: none;
+      height: 40px;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--primary); }
+
+    /* Right Panel Meta Controls & Tabs */
+    .meta-bar {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      flex-shrink: 0;
+    }
+    .meta-field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-field label { color: var(--muted); font-weight: 600; }
+    .meta-field input, .meta-field select {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12.5px;
+      background: #fff;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #eff6ff;
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .right-body {
+      flex: 1;
+      overflow: auto;
+      padding: 14px 16px;
+    }
+
+    /* 2026 Excel Spreadsheet Replica */
+    .excel-sheet {
+      background: #fff;
+      border: 1px solid #94a3b8;
+      padding: 14px;
+      border-radius: 6px;
+      min-width: 1080px;
+    }
+    .sheet-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 8px;
+    }
+    .sheet-main-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-align: center;
+      flex: 1;
+    }
+    .sheet-claimant {
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 150px;
+      text-align: right;
+    }
+    table.xls-grid {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+    }
+    table.xls-grid th, table.xls-grid td {
+      border: 1px solid #475569;
+      padding: 6px 5px;
+      vertical-align: middle;
+    }
+    table.xls-grid th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    table.xls-grid tr.total-row td {
+      background: #fefce8;
+      font-weight: 700;
+    }
+    .fx-badge {
+      display: block;
+      font-size: 10px;
+      color: #2563eb;
+      background: #eff6ff;
+      border-radius: 3px;
+      padding: 0 3px;
+      margin-top: 2px;
+      font-family: Consolas, monospace;
+    }
+
+    .advance-box {
+      margin-top: 16px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafafa;
+      max-width: 560px;
+    }
+    .advance-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .advance-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .advance-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+
+    /* Editable Ledger Table */
+    table.ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.ledger-table th, table.ledger-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: left;
+    }
+    table.ledger-table th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    table.ledger-table input, table.ledger-table select {
+      width: 100%;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .audit-item {
+      padding: 9px 12px;
+      border-left: 3px solid var(--primary);
+      background: #f8fafc;
+      margin-bottom: 8px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 540px;
+      max-width: 94vw;
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+    .help-tip {
+      font-size: 11.5px;
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      padding: 8px 10px;
+      border-radius: 7px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span>🤖 差旅报销填表智能体</span>
+      <span class="brand-tag">2026模版专版 · Reimburse Agent</span>
+    </div>
+    <div class="top-actions">
+      <div class="status-pill" onclick="openSettingsModal()" title="点击配置豆包/大模型 API Key">
+        <span id="statusDot" class="dot local"></span>
+        <span id="statusText">正在检测引擎...</span>
+      </div>
+      <button class="btn btn-ghost" id="btnSample" onclick="loadSample629()">📂 导入 6.29-7.2 示例票据</button>
+      <button class="btn btn-ghost" onclick="openSettingsModal()">⚙️ 模型配置</button>
+      <button class="btn btn-success" id="btnExport" onclick="exportXls()">📥 导出 2026 报销表 (.xls)</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Pane: Agent Dialog + File Upload -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">💬 报销 Agent 对话与传票区</span>
+        <button class="btn btn-outline" style="padding:4px 9px;font-size:11.5px;" onclick="resetAll()">🧹 清空重来</button>
+      </div>
+
+      <input type="file" id="fileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.zip,.txt,.csv" style="display:none" onchange="onFilePicked(event)" />
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div class="dropzone-title">📎 点击选择 或 拖拽上传消费凭证（支持多选）</div>
+        <div class="dropzone-sub">支持 微信/支付宝截图、酒店订单截图、电子发票PDF、滴滴行程单及 ZIP 压缩包</div>
+      </div>
+      <div class="pending-files" id="pendingFiles"></div>
+
+      <div class="chat-list" id="chatList"></div>
+
+      <div class="quick-chips">
+        <span class="chip" onclick="quickSay('报销人填朱亚平')">👤 报销人填朱亚平</span>
+        <span class="chip" onclick="quickSay('把出租车放到市内交通')">🚕 出租车→市内交通</span>
+        <span class="chip" onclick="quickSay('把汽车列改成出租车')">🚗 汽车列改名出租车</span>
+        <span class="chip" onclick="quickSay('每天加50元餐补')">🍱 每天50餐补</span>
+        <span class="chip" onclick="quickSay('2026.6.28借2000元')">💳 添加借支示例</span>
+      </div>
+
+      <div class="chat-input-bar">
+        <textarea id="chatInput" class="chat-input" placeholder="输入修改指令或消费记录，例如：报销人填张三 / 加一笔7月2日高铁武汉到珠海463元..." onkeydown="onChatKey(event)"></textarea>
+        <button class="btn btn-primary" id="btnSend" onclick="sendChat()">发送</button>
+      </div>
+    </section>
+
+    <!-- Right Pane: Live 2026 Spreadsheet Preview & Item Editor -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-preview" onclick="switchTab('preview')">📊 2026报销表实时预览</button>
+          <button class="tab-btn" id="tab-ledger" onclick="switchTab('ledger')">🧾 逐笔明细核对 (<span id="itemCount">0</span>)</button>
+          <button class="tab-btn" id="tab-audit" onclick="switchTab('audit')">🛡️ 智能去重与校验 (<span id="auditCount">0</span>)</button>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#1d4ed8;">
+          合计金额：<span id="headerTotal">¥0.00</span>
+        </div>
+      </div>
+
+      <!-- Quick Meta Rule Bar -->
+      <div class="meta-bar">
+        <div class="meta-field">
+          <label>报销人：</label>
+          <input type="text" id="metaName" placeholder="自己填姓名" style="width:95px" onchange="saveMetaField()" />
+        </div>
+        <div class="meta-field">
+          <label>出租车归入：</label>
+          <select id="metaTaxi" onchange="saveMetaField()">
+            <option value="city_transport">「市内交通」列（2026新模板推荐）</option>
+            <option value="bus">「汽车」列（保留原列名）</option>
+            <option value="rename_bus_to_taxi">将「汽车」列改名为「出租车」</option>
+          </select>
+        </div>
+        <div class="meta-field">
+          <label>每日餐补(元)：</label>
+          <input type="number" id="metaMeal" step="1" min="0" style="width:72px" onchange="saveMetaField()" />
+        </div>
+        <div class="meta-field">
+          <label>每日津贴(元)：</label>
+          <input type="number" id="metaStipend" step="1" min="0" style="width:72px" onchange="saveMetaField()" />
+        </div>
+      </div>
+
+      <!-- Tab 1: 2026 Excel Preview -->
+      <div class="right-body" id="view-preview">
+        <div class="excel-sheet">
+          <div class="sheet-title-row">
+            <div style="width:150px"></div>
+            <div class="sheet-main-title">差旅费报销明细表</div>
+            <div class="sheet-claimant">报销人：<span id="sheetClaimant"></span></div>
+          </div>
+          <table class="xls-grid">
+            <thead>
+              <tr>
+                <th rowspan="2" colspan="2" style="width:135px">类别<br/>日期 / 星期</th>
+                <th colspan="3">飞机票</th>
+                <th colspan="3">火车票</th>
+                <th colspan="2" id="thBusHeader">汽车</th>
+                <th colspan="2">滴滴打车</th>
+                <th rowspan="2">市内<br/>交通</th>
+                <th rowspan="2">住宿费</th>
+                <th rowspan="2">餐补</th>
+                <th rowspan="2">津贴</th>
+                <th colspan="2">交际费</th>
+                <th colspan="2">其他</th>
+                <th rowspan="2" style="width:68px">合计</th>
+              </tr>
+              <tr>
+                <th>金额</th><th>起止</th><th>张数</th>
+                <th>金额</th><th>起止</th><th>张数</th>
+                <th>金额</th><th>起止</th>
+                <th>金额</th><th>起止</th>
+                <th>金额</th><th>说明</th>
+                <th>金额</th><th>备注</th>
+              </tr>
+            </thead>
+            <tbody id="xlsBody"></tbody>
+          </table>
+
+          <!-- Cash Advances Editor -->
+          <div class="advance-box">
+            <div class="advance-title">本次报销借支明细（导出时将自动清除原模板中的“例如：2026.10.5借2000元”占位文字）：</div>
+            <div class="advance-list" id="advanceList"></div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="newAdvanceInput" placeholder="如：2026.6.28借2000元（无借支留空即可）" style="flex:1;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;" />
+              <button class="btn btn-outline" onclick="addAdvance()">+ 添加借支</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Individual Expense Ledger -->
+      <div class="right-body" id="view-ledger" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:12.5px;color:var(--muted);">修改任意单元格后自动重算右侧汇总表与导出公式（同一天多笔同类别自动生成 <code>=a+b</code> 公式）</span>
+          <button class="btn btn-primary" onclick="addBlankRow()">+ 手动新增一笔消费</button>
+        </div>
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th style="width:105px">日期(YYYY.M.D)</th>
+              <th style="width:115px">类别</th>
+              <th style="width:90px">金额(元)</th>
+              <th style="width:120px">起止地点</th>
+              <th style="width:60px">张数</th>
+              <th>说明 / 备注</th>
+              <th style="width:160px">凭证来源</th>
+              <th style="width:55px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 3: Smart Audit & Deduplication Logs -->
+      <div class="right-body" id="view-audit" style="display:none">
+        <div id="auditBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>⚙️ 多模态大模型与解析引擎配置</h3>
+      <div class="help-tip">
+        <b>关于豆包（火山方舟 Ark）Key 提示：</b><br/>
+        火山方舟的 API Key 为 <b>36 位带横杠的 UUID 格式</b>（形如 <code>xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>，在【火山方舟控制台 → API Key管理】复制），且模型栏需填已开通的视觉模型名（如 <code>doubao-seed-1-6-251015</code>）或推理接入点（<code>ep-2026xxxx-...</code>）。<br/>
+        即使暂未配置有效 Key，本工具内置的<b>本地双通道 OCR + PDF 智能引擎</b>也可离线完成识图、红圈滤除与填表！
+      </div>
+      <div class="form-group">
+        <label>引擎模式</label>
+        <select id="cfgProvider" onchange="onProviderChange()">
+          <option value="volcengine">火山方舟 · 豆包多模态大模型 (推荐)</option>
+          <option value="openai_compatible">OpenAI 兼容接口 (通义千问 / 硅基流动 / DeepSeek / 中转站)</option>
+          <option value="local_only">纯本地离线引擎 (无需 API Key，免费本地 OCR + PDF 解析)</option>
+        </select>
+      </div>
+      <div class="form-group" id="grpBaseUrl">
+        <label>API Base URL</label>
+        <input type="text" id="cfgBaseUrl" placeholder="https://ark.cn-beijing.volces.com/api/v3" />
+      </div>
+      <div class="form-group" id="grpApiKey">
+        <label>API Key</label>
+        <input type="password" id="cfgApiKey" placeholder="填入火山方舟 UUID 格式 API Key 或兼容平台 sk-..." />
+      </div>
+      <div class="form-group" id="grpModel">
+        <label>模型名称 或 推理接入点 ID (Endpoint ID)</label>
+        <input type="text" id="cfgModel" placeholder="doubao-seed-1-6-251015 或 ep-2026xxxx-xxxxx" />
+      </div>
+      <div class="form-group">
+        <label>默认单据年份（针对无年份的微信截图）</label>
+        <input type="number" id="cfgYear" value="2026" />
+      </div>
+      <div id="testResultBox" style="font-size:12px;margin-top:8px;line-height:1.5;"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="testConnection()">⚡ 测试 API 连接</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="closeSettingsModal()">关闭</button>
+          <button class="btn btn-primary" onclick="saveSettings()">保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appState = null;
+    let queuedFiles = [];
+
+    const CAT_OPTIONS = [
+      ["flight", "飞机票"],
+      ["train", "火车票"],
+      ["bus", "汽车"],
+      ["didi", "滴滴打车"],
+      ["taxi", "出租车"],
+      ["city_transport", "市内交通"],
+      ["hotel", "住宿费"],
+      ["meal", "餐补"],
+      ["stipend", "津贴"],
+      ["hospitality", "交际费"],
+      ["other", "其他"]
+    ];
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function renderMd(text) {
+      let h = esc(text);
+      h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+      h = h.replace(/\*(.+?)\*/g, "<i>$1</i>");
+      h = h.replace(/`([^`]+)`/g, "<code style='background:rgba(0,0,0,0.07);padding:1px 4px;border-radius:4px;'>$1</code>");
+      h = h.replace(/\n/g, "<br/>");
+      return h;
+    }
+
+    function renderCell(cellObj) {
+      if (!cellObj || cellObj.value === null || cellObj.value === undefined) return "";
+      let html = `<span>${esc(cellObj.display)}</span>`;
+      if (cellObj.formula) {
+        html += `<span class="fx-badge">${esc(cellObj.formula)}</span>`;
+      }
+      return html;
+    }
+
+    function fmtNum(v) {
+      if (!v) return "0";
+      return Number.isInteger(v) ? String(v) : Number(v).toFixed(2).replace(/\.?0+$/, "");
+    }
+
+    function updateUI(data) {
+      appState = data;
+      // Engine status badge
+      const st = data.engine_status || {};
+      const dot = document.getElementById("statusDot");
+      const stTxt = document.getElementById("statusText");
+      if (st.ok && st.mode === "llm_agent") {
+        dot.className = "dot ok";
+        stTxt.textContent = "豆包/大模型 Agent 在线";
+      } else {
+        dot.className = "dot local";
+        stTxt.textContent = "本地双通道 OCR 引擎（可点此配豆包 Key）";
+      }
+
+      // Chat messages
+      const chatEl = document.getElementById("chatList");
+      chatEl.innerHTML = (data.messages || []).map(m =>
+        `<div class="msg ${m.role}">${renderMd(m.content)}</div>`
+      ).join("");
+      chatEl.scrollTop = chatEl.scrollHeight;
+
+      // Meta inputs
+      const meta = data.meta || {};
+      document.getElementById("metaName").value = meta.claimant_name || "";
+      document.getElementById("metaTaxi").value = meta.taxi_category || "city_transport";
+      document.getElementById("metaMeal").value = meta.daily_meal || 0;
+      document.getElementById("metaStipend").value = meta.daily_stipend || 0;
+
+      // Preview spreadsheet
+      const pv = data.preview || { rows: [], totals: {}, cash_advances: [] };
+      document.getElementById("sheetClaimant").textContent = pv.claimant_name || "（未填）";
+      document.getElementById("thBusHeader").textContent = pv.bus_header || "汽车";
+      document.getElementById("headerTotal").textContent = "¥" + (pv.totals.row_total || 0).toFixed(2);
+      document.getElementById("itemCount").textContent = (data.expenses || []).length;
+      document.getElementById("auditCount").textContent = (data.audit_logs || []).length;
+
+      const rows = pv.rows || [];
+      const minRows = Math.max(4, rows.length);
+      let tbodyHtml = "";
+      for (let i = 0; i < minRows; i++) {
+        const r = rows[i];
+        if (r) {
+          tbodyHtml += `<tr>
+            <td>${esc(r.date)}</td>
+            <td>${esc(r.weekday)}</td>
+            <td>${renderCell(r.flight_amt)}</td><td>${esc(r.flight_route)}</td><td>${r.flight_count || ""}</td>
+            <td>${renderCell(r.train_amt)}</td><td>${esc(r.train_route)}</td><td>${r.train_count || ""}</td>
+            <td>${renderCell(r.bus_amt)}</td><td>${esc(r.bus_route)}</td>
+            <td>${renderCell(r.didi_amt)}</td><td>${esc(r.didi_route)}</td>
+            <td>${renderCell(r.city_amt)}</td>
+            <td>${renderCell(r.hotel_amt)}</td>
+            <td>${renderCell(r.meal_amt)}</td>
+            <td>${renderCell(r.stipend_amt)}</td>
+            <td>${renderCell(r.hosp_amt)}</td><td>${esc(r.hosp_note)}</td>
+            <td>${renderCell(r.other_amt)}</td><td>${esc(r.other_note)}</td>
+            <td style="font-weight:700">${fmtNum(r.row_total)}</td>
+          </tr>`;
+        } else {
+          tbodyHtml += `<tr>
+            <td style="height:28px"></td><td></td>
+            <td></td><td></td><td></td>
+            <td></td><td></td><td></td>
+            <td></td><td></td>
+            <td></td><td></td>
+            <td></td><td></td><td></td><td></td>
+            <td></td><td></td>
+            <td></td><td></td>
+            <td style="color:#94a3b8">0</td>
+          </tr>`;
+        }
+      }
+      const t = pv.totals || {};
+      tbodyHtml += `<tr class="total-row">
+        <td colspan="2">合计</td>
+        <td>${fmtNum(t.flight)}</td><td></td><td></td>
+        <td>${fmtNum(t.train)}</td><td></td><td></td>
+        <td>${fmtNum(t.bus)}</td><td></td>
+        <td>${fmtNum(t.didi)}</td><td></td>
+        <td>${fmtNum(t.city_transport)}</td>
+        <td>${fmtNum(t.hotel)}</td>
+        <td>${fmtNum(t.meal)}</td>
+        <td>${fmtNum(t.stipend)}</td>
+        <td>${fmtNum(t.hospitality)}</td><td></td>
+        <td>${fmtNum(t.other)}</td><td></td>
+        <td style="color:#b91c1c;font-size:13px">${fmtNum(t.row_total)}</td>
+      </tr>`;
+      document.getElementById("xlsBody").innerHTML = tbodyHtml;
+
+      // Cash Advances
+      const advs = meta.cash_advances || [];
+      document.getElementById("advanceList").innerHTML = advs.length
+        ? advs.map((a, idx) => `<div class="advance-item">
+            <span>${esc(a)}</span>
+            <button class="btn btn-outline" style="padding:2px 7px;font-size:11px;color:#dc2626" onclick="removeAdvance(${idx})">删除</button>
+          </div>`).join("")
+        : `<div style="font-size:12px;color:#94a3b8;">暂无借支记录（导出时此区域保持干净空白）</div>`;
+
+      // Ledger rows
+      document.getElementById("ledgerBody").innerHTML = (data.expenses || []).map(it => {
+        const opts = CAT_OPTIONS.map(([val, lbl]) =>
+          `<option value="${val}" ${it.category === val ? "selected" : ""}>${lbl}</option>`
+        ).join("");
+        return `<tr>
+          <td><input type="text" value="${esc(it.date)}" onchange="patchItem('${it.id}', {date: this.value})" /></td>
+          <td><select onchange="patchItem('${it.id}', {category: this.value})">${opts}</select></td>
+          <td><input type="number" step="0.01" value="${it.amount}" onchange="patchItem('${it.id}', {amount: parseFloat(this.value||0)})" /></td>
+          <td><input type="text" value="${esc(it.route || '')}" placeholder="如:珠海-武汉" onchange="patchItem('${it.id}', {route: this.value})" /></td>
+          <td><input type="number" value="${it.count || ''}" onchange="patchItem('${it.id}', {count: this.value})" /></td>
+          <td><input type="text" value="${esc(it.note || '')}" onchange="patchItem('${it.id}', {note: this.value})" /></td>
+          <td style="font-size:11.5px;color:var(--muted)" title="${esc(it.source_file)}">${esc((it.source_file || '').slice(0, 22))}</td>
+          <td><button class="btn btn-outline" style="padding:3px 7px;color:#dc2626;font-size:11.5px" onclick="deleteItem('${it.id}')">删</button></td>
+        </tr>`;
+      }).join("");
+
+      // Audit logs
+      const logs = data.audit_logs || [];
+      document.getElementById("auditBody").innerHTML = logs.length
+        ? logs.map(l => `<div class="audit-item">${esc(l)}</div>`).join("")
+        : `<div style="color:var(--muted);font-size:13px;">上传多张截图、行程单及发票后，Agent 的自动去重、已取消订单过滤及票据核对记录将显示在这里。</div>`;
+    }
+
+    async function fetchState() {
+      const res = await fetch("/api/state");
+      updateUI(await res.json());
+    }
+
+    function switchTab(name) {
+      ["preview", "ledger", "audit"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === name);
+        document.getElementById("view-" + t).style.display = (t === name) ? "block" : "none";
+      });
+    }
+
+    // Drag & Drop
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        addFilesToQueue(Array.from(e.dataTransfer.files));
+        sendChat();
+      }
+    });
+
+    function onFilePicked(e) {
+      if (e.target.files && e.target.files.length) {
+        addFilesToQueue(Array.from(e.target.files));
+        e.target.value = "";
+        sendChat();
+      }
+    }
+
+    function addFilesToQueue(files) {
+      queuedFiles.push(...files);
+      renderPendingFiles();
+    }
+
+    function removeQueuedFile(idx) {
+      queuedFiles.splice(idx, 1);
+      renderPendingFiles();
+    }
+
+    function renderPendingFiles() {
+      const box = document.getElementById("pendingFiles");
+      box.innerHTML = queuedFiles.map((f, i) =>
+        `<span class="file-chip">${esc(f.name)} <span onclick="removeQueuedFile(${i})">×</span></span>`
+      ).join("");
+    }
+
+    function onChatKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChat();
+      }
+    }
+
+    function quickSay(txt) {
+      document.getElementById("chatInput").value = txt;
+      sendChat();
+    }
+
+    async function sendChat() {
+      const input = document.getElementById("chatInput");
+      const msg = input.value.trim();
+      if (!msg && queuedFiles.length === 0) return;
+
+      const btn = document.getElementById("btnSend");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> 处理中`;
+
+      try {
+        const fd = new FormData();
+        fd.append("message", msg);
+        queuedFiles.forEach(f => fd.append("files", f));
+        input.value = "";
+        queuedFiles = [];
+        renderPendingFiles();
+
+        const res = await fetch("/api/chat", { method: "POST", body: fd });
+        updateUI(await res.json());
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "发送";
+      }
+    }
+
+    async function loadSample629() {
+      const btn = document.getElementById("btnSample");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> 正在识别 6.29-7.2 票据...`;
+      try {
+        const res = await fetch("/api/load-sample", { method: "POST" });
+        const data = await res.json();
+        if (data.error) alert(data.error);
+        else updateUI(data);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📂 导入 6.29-7.2 示例票据";
+      }
+    }
+
+    async function resetAll() {
+      if (!confirm("确定清空当前报销表的所有识别记录吗？")) return;
+      const res = await fetch("/api/reset", { method: "POST" });
+      updateUI(await res.json());
+    }
+
+    async function saveMetaField() {
+      const payload = {
+        claimant_name: document.getElementById("metaName").value,
+        taxi_category: document.getElementById("metaTaxi").value,
+        daily_meal: parseFloat(document.getElementById("metaMeal").value || 0),
+        daily_stipend: parseFloat(document.getElementById("metaStipend").value || 0),
+      };
+      const res = await fetch("/api/meta", {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      updateUI(await res.json());
+    }
+
+    async function addAdvance() {
+      const inp = document.getElementById("newAdvanceInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      const list = [...(appState.meta.cash_advances || []), val];
+      inp.value = "";
+      const res = await fetch("/api/meta", {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ cash_advances: list })
+      });
+      updateUI(await res.json());
+    }
+
+    async function removeAdvance(idx) {
+      const list = [...(appState.meta.cash_advances || [])];
+      list.splice(idx, 1);
+      const res = await fetch("/api/meta", {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ cash_advances: list })
+      });
+      updateUI(await res.json());
+    }
+
+    async function patchItem(id, patch) {
+      const res = await fetch("/api/expense/" + id, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(patch)
+      });
+      const data = await res.json();
+      data.engine_status = appState.engine_status;
+      updateUI(data);
+    }
+
+    async function deleteItem(id) {
+      const res = await fetch("/api/expense/" + id, { method: "DELETE" });
+      const data = await res.json();
+      data.engine_status = appState.engine_status;
+      updateUI(data);
+    }
+
+    async function addBlankRow() {
+      const today = new Date();
+      const dStr = `2026.${today.getMonth()+1}.${today.getDate()}`;
+      const res = await fetch("/api/expense", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ date: dStr, category: "city_transport", amount: 0, note: "" })
+      });
+      const data = await res.json();
+      data.engine_status = appState.engine_status;
+      updateUI(data);
+    }
+
+    async function exportXls() {
+      const btn = document.getElementById("btnExport");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> 正在生成 Excel...`;
+      try {
+        const res = await fetch("/api/export", { method: "POST" });
+        if (!res.ok) {
+          const err = await res.json();
+          alert("导出失败: " + (err.error || res.statusText));
+          return;
+        }
+        const blob = await res.blob();
+        const cd = res.headers.get("Content-Disposition") || "";
+        let filename = "差旅费报销明细表_2026导出.xls";
+        const m = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+        if (m) filename = decodeURIComponent(m[1] || m[2]);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📥 导出 2026 报销表 (.xls)";
+      }
+    }
+
+    // Settings Modal
+    async function openSettingsModal() {
+      document.getElementById("settingsModal").classList.add("open");
+      document.getElementById("testResultBox").textContent = "";
+      const res = await fetch("/api/settings");
+      const cfg = await res.json();
+      document.getElementById("cfgProvider").value = cfg.provider || "volcengine";
+      document.getElementById("cfgBaseUrl").value = cfg.base_url || "https://ark.cn-beijing.volces.com/api/v3";
+      document.getElementById("cfgApiKey").value = cfg.api_key || "";
+      document.getElementById("cfgModel").value = cfg.model || "doubao-seed-1-6-251015";
+      document.getElementById("cfgYear").value = cfg.default_year || 2026;
+      onProviderChange();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function onProviderChange() {
+      const p = document.getElementById("cfgProvider").value;
+      const showApi = p !== "local_only";
+      document.getElementById("grpBaseUrl").style.display = showApi ? "block" : "none";
+      document.getElementById("grpApiKey").style.display = showApi ? "block" : "none";
+      document.getElementById("grpModel").style.display = showApi ? "block" : "none";
+      if (p === "volcengine" && !document.getElementById("cfgBaseUrl").value) {
+        document.getElementById("cfgBaseUrl").value = "https://ark.cn-beijing.volces.com/api/v3";
+      }
+    }
+
+    async function testConnection() {
+      const box = document.getElementById("testResultBox");
+      box.style.color = "#2563eb";
+      box.textContent = "正在连接测试...";
+      const res = await fetch("/api/settings/test", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          provider: document.getElementById("cfgProvider").value,
+          base_url: document.getElementById("cfgBaseUrl").value,
+          api_key: document.getElementById("cfgApiKey").value,
+          model: document.getElementById("cfgModel").value,
+        })
+      });
+      const r = await res.json();
+      box.style.color = r.ok ? "#059669" : "#dc2626";
+      box.textContent = (r.ok ? "✅ " : "⚠️ ") + r.message;
+    }
+
+    async function saveSettings() {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          provider: document.getElementById("cfgProvider").value,
+          base_url: document.getElementById("cfgBaseUrl").value,
+          api_key: document.getElementById("cfgApiKey").value,
+          model: document.getElementById("cfgModel").value,
+          default_year: parseInt(document.getElementById("cfgYear").value || "2026", 10),
+        })
+      });
+      const data = await res.json();
+      updateUI(data.payload);
+      closeSettingsModal();
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>

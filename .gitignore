@@ -1,0 +1,18 @@
+# Personal receipts & archives (privacy protection)
+6.29-7.2/
+*.rar
+*.zip
+
+# Runtime uploads, exports & local API settings
+reimburse_agent/settings.json
+reimburse_agent/workspace_state.json
+reimburse_agent/uploads/
+导出报销表/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
